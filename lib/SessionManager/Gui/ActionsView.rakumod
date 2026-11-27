@@ -103,7 +103,12 @@ method setup-item ( ) {
 
 #-------------------------------------------------------------------------------
 method bind-item ( Gnome::Gtk4::Grid() $grid, Str $name ) {
+  if ?$!sessionid {
+note "\n\n$?LINE\n  $name, $!sessionid";
+note "$?LINE, $!actions.get-action-ids()";
+
   my Hash $action-object = $!actions.get-raw-action($name);
+#exit;
 
   set-text-at( 2, 0, $name, $grid);
   set-text-at( 2, 1, $action-object<t>//'', $grid);
@@ -113,6 +118,7 @@ method bind-item ( Gnome::Gtk4::Grid() $grid, Str $name ) {
   );
 
   set-image-at( 0, 0, 'green', $name-inuse, $grid);
+  }
 }
 
 #-------------------------------------------------------------------------------
