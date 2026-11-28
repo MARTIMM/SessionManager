@@ -26,11 +26,15 @@ constant Image = Gnome::Gtk4::Image;
 has SessionManager::Config $!config;
 has SessionManager::Actions $!actions;
 has SessionManager::Sessions $!sessions;
+has Callable $!check-led-on-off-function;
 
 has Str $!sessionid;
 
 #-------------------------------------------------------------------------------
-submethod BUILD ( Bool :$multi-select, SupplyCode :$supply-code ) {
+submethod BUILD (
+  Bool :$multi-select, SupplyCode :$supply-code,
+  Callable :$!check-led-on-off-function
+) {
   $!config .= instance;
   $!actions .= new;
   $!sessions .= new;
@@ -71,18 +75,27 @@ submethod BUILD ( Bool :$multi-select, SupplyCode :$supply-code ) {
 #--[tap commands]---------------------------------------------------------------
 method !splice-listview ( UInt $n-remove, @replace) {
   my UInt $pos = self.get-selection(:rows)[0] // 0;
-  if ?@replace {
-    self.splice( $pos, $n-remove, @replace);
-  }
+  my $nr = min( self.get-n-items - $pos, $n-remove);
 
-  else {
-    self.splice( $pos, $n-remove, gpointer);
+  if $nr > 0 {
+    if ?@replace {
+      self.splice( $pos, $nr, @replace);
+    }
+
+    else {
+      self.splice( $pos, $nr, gpointer);
+    }
   }
 }
 
 #-------------------------------------------------------------------------------
 method !fill-listview ( Str $!sessionid, @items ) {
-  self.remove(self.get-n-items);
+
+  # remove 0..^n items from list
+  my UInt $n = self.get-n-items;
+  self.remove(^$n) if ?$n;
+
+  # Add the new/modified items
   self.append(@items);
 }
 
@@ -103,21 +116,20 @@ method setup-item ( ) {
 
 #-------------------------------------------------------------------------------
 method bind-item ( Gnome::Gtk4::Grid() $grid, Str $name ) {
+
   if ?$!sessionid {
-note "\n\n$?LINE\n  $name, $!sessionid";
-note "$?LINE, $!actions.get-action-ids()";
+    my Hash $action-object = $!actions.get-raw-action($name);
 
-  my Hash $action-object = $!actions.get-raw-action($name);
-#exit;
+    set-text-at( 2, 0, $name, $grid);
+    set-text-at( 2, 1, $action-object<t>//'', $grid);
 
-  set-text-at( 2, 0, $name, $grid);
-  set-text-at( 2, 1, $action-object<t>//'', $grid);
+#    my Bool $name-inuse = $!sessions.is-action-in-use-in-session(
+#      $!sessionid, $name
+#    );
 
-  my Bool $name-inuse = $!sessions.is-action-in-use-in-session(
-    $!sessionid, $name
-  );
-
-  set-image-at( 0, 0, 'green', $name-inuse, $grid);
+    set-image-at(
+      0, 0, 'green', $!check-led-on-off-function( $!sessionid, $name), $grid
+    );
   }
 }
 
