@@ -234,6 +234,8 @@ method is-action-in-use ( Str:D $aid --> Bool ) {
 method is-action-in-use-in-session ( Str $sid, Str:D $aid --> Bool ) {
   my Bool $in-use = False;
 
+#note "$?LINE $sid, $aid";
+
 #  for $sessions.keys -> $sid {
 #    for $sessions{$sid}.keys.grep(/^group/) -> $group-id {
       my Array $actions = $sessions{$sid}<actions>;
