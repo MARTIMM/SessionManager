@@ -130,7 +130,7 @@ submethod BUILD ( ) {
     .set-selection-changed( self, 'change-session-selection');
 
     my @session-ids = $!sessions.get-session-ids.sort;
-note "$?LINE Session ids: @session-ids.raku()";
+#note "$?LINE Session ids: @session-ids.raku()";
     .append(@session-ids);
 #    .append($!actions.get-action-idss[^2]);
 
