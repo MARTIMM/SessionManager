@@ -12,7 +12,7 @@ use Gnome::Gtk4::Box:api<2>;
 use Gnome::Gtk4::Widget:api<2>;
 
 use GnomeTools::Gtk::DropDown;
-#use GnomeTools::Gtk::ListView;
+use GnomeTools::Gtk::ListView;
 use GnomeTools::Gtk::Statusbar;
 
 use SessionManager::Variables;
@@ -21,7 +21,7 @@ use SessionManager::Sessions;
 use SessionManager::Config;
 
 use SessionManager::Gui::Actions;
-use SessionManager::Gui::ActionsView;
+#use SessionManager::Gui::ActionsView;
 use SessionManager::Gui::EditTools;
 
 #-------------------------------------------------------------------------------
@@ -73,7 +73,7 @@ has SessionManager::Sessions $!sessions;
 has SessionManager::Actions $!actions;
 has SessionManager::Variables $!variables;
 
-has SessionManager::Gui::ActionsView $!actions-view;
+has GnomeTools::Gtk::ListView $!actions-view;
 
 #-------------------------------------------------------------------------------
 submethod new ( |c --> SessionManager::Gui::EditSessionGrid ) {
@@ -132,8 +132,6 @@ submethod BUILD ( ) {
   addc( $row++, $bt-box);
   addc( $row++, make-vertical-space);
 
-
-#`{{
   # Setup a tap to listen for notifications
   $config.get-supply.tap(
     -> Hash $command {
@@ -149,23 +147,23 @@ submethod BUILD ( ) {
       }
     }
   );
-}}
 }
 
-#-------------------------------------------------------------------------------
+#--[tap commands]---------------------------------------------------------------
 method !do-actions-view (|c) {
+note $?LINE;
+return;
   my SessionManager::Config $config .= instance;
   $config.emit-data( :code(ACTIONS_USE_VIEW), |c);
 }
-#`{{
+
 #-------------------------------------------------------------------------------
 method !update-listview () {
   # Must rewrite the list because entries can be removed or added
   self.reset-list;
 }
-}}
 
-#-------------------------------------------------------------------------------
+#--[Other Methods]--------------------------------------------------------------
 method !dialog-grid ( --> Grid ) {
 
   # Fill the session drop down with the session ids and select the first one
@@ -350,45 +348,47 @@ method session-save ( ) {
   SessionManager::Sessions.new.save;
 }
 
-#`{{
+##`{{
 #-------------------------------------------------------------------------------
 method change-action-selection ( UInt $position, @selections ) {
   my Str $sid = $!session-id.get-text;
   $!sessions.toggle-action( $sid, @selections[0]);
   $!actions-view.splice( $position, 1, @selections[0]);
 }
-}}
+#}}
 
 #-------------------------------------------------------------------------------
 method select-from-list ( Entry :$search ) {
   my Str $search-text = $search.get-text;
   $!actions.get-action-ids.map({m/ $search-text /}).sort({$^a.lc leg $^b.lc});
-
+#`{{
   my Str $sessionid = $!sessions-dd.get-text;
   self!do-actions-view(
     :fill, :$sessionid,
     :items($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc})
   );
-
-#`{{
+}}
+##`{{
   my @actions = $!actions.get-action-ids.sort: {$^a.lc leg $^b.lc};
   $!actions-view.remove(0..^@actions.elems);
   for @actions -> $item {
     $!actions-view.append($item) if $item ~~ m/ $search-text /;
   }
-}}
+#}}
 }
 
 #-------------------------------------------------------------------------------
 method reset-list ( Entry :$search ) {
-#  $!actions-view.remove(^$!actions-view.get-n-items);
-#  $!actions-view.append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
+  $!actions-view.remove(^$!actions-view.get-n-items);
+  $!actions-view.append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
+#`{{
   my Str $sessionid = $!sessions-dd.get-text;
   self!do-actions-view(
     :fill, :$sessionid,
     :items($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc})
   );
   $search.set-text('') if $search.defined;
+}}
 }
 
 #-------------------------------------------------------------------------------
@@ -447,7 +447,7 @@ method init-fields ( Bool :$id-is-sensitive = True, :$id-only = False ) {
   #$!group-title-subst .= new-label;
   #$!group-title-subst.set-halign(GTK_ALIGN_START);
 
-#`{{
+##`{{
   with $!actions-view .= new(:!multi-select) {
 #NOTE with set-size-request() many warnings come;
 # (sessioneditor:20240): Gtk-WARNING **: 14:24:34.559: Trying to measure
@@ -469,14 +469,34 @@ method init-fields ( Bool :$id-is-sensitive = True, :$id-only = False ) {
     #NOTE select changes are for adding/removing actions to session.
     #set-selection(0);
   }
-}}
+#}}
+#`{{
+  role bind-role {
+    has Str $.sessionid;
 
-  my Callable $check-led-on-off-function =
-    $!sessions.^lookup('is-action-in-use-in-session');
-  $check-led-on-off-function .= assuming( $!sessions, *, *);
+    method bind-item ( Gnome::Gtk4::Grid() $grid, Str $name ) {
+      my Hash $action-object = $!actions.get-raw-action($name);
+
+      set-text-at( 2, 0, $name, $grid);
+      set-text-at( 2, 1, $action-object<t>//'', $grid);
+
+      my Bool $name-inuse = $!sessions.is-action-in-use-in-session(
+        $!sessions-dd.get-text, $name
+      );
+
+      set-image-at(
+        0, 0, 'green', $name-inuse, $grid
+      );
+    }
+  }
+
+#  my Callable $check-led-on-off-function =
+#    $!sessions.^lookup('is-action-in-use-in-session');
+#  $check-led-on-off-function .= assuming( $!sessions, *, *);
   $!actions-view .= new(
-    :!multi-select, :supply-code(ACTIONS_USE_VIEW), :$check-led-on-off-function
-  );
+    :!multi-select, :supply-code(ACTIONS_USE_VIEW) #, :$check-led-on-off-function
+  ) but bind-role;
+}}
 }
 
 #-------------------------------------------------------------------------------
@@ -505,7 +525,7 @@ method trap-select-session ( ) {
   $!statusbar.set-status($message) if ?$message;
 }
 
-#`{{
+##`{{
 #-------------------------------------------------------------------------------
 method setup-item ( ) {
   my Label $action-id = make-label;
@@ -553,7 +573,7 @@ method bind-item ( Gnome::Gtk4::Grid() $grid, Str $name ) {
 method teardown-item ( Gnome::Gtk4::Grid() $grid ) {
   $grid.clear-object;
 }
-}}
+#}}
 
 =finish
 
