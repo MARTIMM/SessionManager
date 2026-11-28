@@ -11,6 +11,9 @@ use Gnome::Gtk4::T-enums:api<2>;
 use Gnome::Gtk4::Box:api<2>;
 use Gnome::Gtk4::Widget:api<2>;
 
+use Gnome::N::GlibToRakuTypes:api<2>;
+use Gnome::N::N-Object:api<2>;
+
 use GnomeTools::Gtk::DropDown;
 use GnomeTools::Gtk::ListView;
 use GnomeTools::Gtk::Statusbar;
@@ -69,6 +72,7 @@ has Statusbar $!statusbar;
 # Fill the session drop down with the session ids and select the first one
 #has @!session-ids;
 
+has SessionManager::Config $!config;
 has SessionManager::Sessions $!sessions;
 has SessionManager::Actions $!actions;
 has SessionManager::Variables $!variables;
@@ -82,8 +86,8 @@ submethod new ( |c --> SessionManager::Gui::EditSessionGrid ) {
 
 #-------------------------------------------------------------------------------
 submethod BUILD ( ) {
-  my SessionManager::Config $config .= instance;
-  $config.theme.add-css-class( self, 'edit-grid');
+  $!config .= instance;
+  $!config.theme.add-css-class( self, 'edit-grid');
 
   $!sessions .= new;
   $!actions .= new;
@@ -131,18 +135,31 @@ submethod BUILD ( ) {
   $bt-box.append($reset-button);
   addc( $row++, $bt-box);
   addc( $row++, make-vertical-space);
+}
+
+#--[Setup tap]------------------------------------------------------------------
+method !setup-tap ( ) {
 
   # Setup a tap to listen for notifications
-  $config.get-supply.tap(
+  $!config.get-supply.tap(
     -> Hash $command {
 
       # It's for us only when the code is PROCESS_ACTION_CHANGES
-      next unless $command<code> ~~ PROCESS_ACTION_CHANGES;
+      if $command<code> ~~ PROCESS_ACTION_CHANGES {
 
-      # With it, there are other keys at the same level for the operations.
-      with $command {
-        when .<update-listview>:exists {
-          self!update-listview;
+        # With it, there are other keys at the same level for the operations.
+        with $command {
+          when .<update-listview>:exists {
+            self!update-listview;
+          }
+
+          when .<splice>:exists {
+            self!splice-listview( .<nremove>, .<replace>);
+          }
+
+          when .<fill>:exists {
+            self!fill-listview( .<items>);
+          }
         }
       }
     }
@@ -150,17 +167,47 @@ submethod BUILD ( ) {
 }
 
 #--[tap commands]---------------------------------------------------------------
-method !do-actions-view (|c) {
-note $?LINE;
-return;
-  my SessionManager::Config $config .= instance;
-  $config.emit-data( :code(ACTIONS_USE_VIEW), |c);
+method !update-listview () {
+  # Must rewrite the list because entries can be removed or added
+  $!actions-view.remove(^$!actions-view.get-n-items);
+  $!actions-view.append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
 }
 
 #-------------------------------------------------------------------------------
-method !update-listview () {
-  # Must rewrite the list because entries can be removed or added
-  self.reset-list;
+method !splice-listview ( UInt $n-remove, @replace) {
+  my UInt $pos = $!actions-view.get-selection(:rows)[0] // 0;
+  my $nr = min( $!actions-view.get-n-items - $pos, $n-remove);
+
+  if $nr > 0 {
+    if ?@replace {
+      $!actions-view.splice( $pos, $nr, @replace);
+    }
+
+    else {
+      $!actions-view.splice( $pos, $nr, gpointer);
+    }
+  }
+
+  # Set focus to that line
+  $!actions-view.scroll-to( $pos, GTK_LIST_SCROLL_FOCUS, N-Object);
+}
+
+#-------------------------------------------------------------------------------
+method !fill-listview ( @items ) {
+
+  # remove 0..^n items from list
+  my UInt $n = self.get-n-items;
+  self.remove(^$n) if ?$n;
+
+  # Add the new/modified items
+  self.append(@items);
+}
+
+#--[emit to other taps]---------------------------------------------------------
+method !do-actions-view (|c) {
+note $?LINE;
+#return;
+  $!config.emit-data( :code(ACTIONS_USE_VIEW), |c);
 }
 
 #--[Other Methods]--------------------------------------------------------------
@@ -302,17 +349,16 @@ method session-rename ( ) {
 
 #-------------------------------------------------------------------------------
 method session-modify ( ) {
-  my SessionManager::Config $config .= instance;
   my Str $sid = $!session-id.get-text;
 #  my Str $current-sid = $!sessions-dd.get-text;
 
   # Change the title, icon and overlay of the session
   $!sessions.set-session-title( $sid, $!session-title.get-text);
   $!sessions.set-session-icon(
-    $sid, $config.set-picture($!session-icon.get-text)
+    $sid, $!config.set-picture($!session-icon.get-text)
   );
 #  $!sessions.set-session-overlay(
-#    $sid, $config.set-picture($!session-overlay.get-text)
+#    $sid, $!config.set-picture($!session-overlay.get-text)
 #  );
 
   # Success
@@ -526,7 +572,7 @@ method trap-select-session ( ) {
 }
 
 ##`{{
-#-------------------------------------------------------------------------------
+#--[listview callbacks]---------------------------------------------------------
 method setup-item ( ) {
   my Label $action-id = make-label;
   my Label $action-value = make-label;
