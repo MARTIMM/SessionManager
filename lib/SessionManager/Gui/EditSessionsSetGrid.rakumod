@@ -168,6 +168,7 @@ method change-session-selection ( UInt $position, @selections ) {
 note "$?LINE $position, $sid, @selections.raku()";
   $!config.toggle-session-set( $sid, @selections[0]);
   $!sessions-view.splice( $position, 1, @selections[0]);
+  # Set focus to that line
   $!sessions-view.scroll-to( $position, GTK_LIST_SCROLL_FOCUS, N-Object);
 }
 
@@ -544,8 +545,9 @@ method trap-select-session ( ) {
   $!session-set-title.set-text($t);
   $!session-set-title-subst.set-text($!variables.substitute-vars($t));
 
-  my Int $w = ($session-set<theme><icon-size> // [])[0].Int;
-  my Int $h = ($session-set<theme><icon-size> // [])[1].Int;
+#  my Int $w = ($session-set<theme><icon-size> // [])[0].Int;
+#  my Int $h = ($session-set<theme><icon-size> // [])[1].Int;
+  my Int ( $w, $h) = ($session-set<theme><icon-size> // [])[0..1]>>.Int;
   $!icon-width.set-text($w);
   $!icon-height.set-text($h);
 
