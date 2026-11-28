@@ -90,15 +90,21 @@ submethod BUILD ( ) {
   $!variables .= new;
   $!statusbar .= new;
 
+  # Create widgets
   self.init-fields;
 
+  # Make a grid of fields and fill widgets
+  my Grid $grid = self!dialog-grid;
+
+  # Setup a new function to add fields to the main grid
   my &addc =
     $SessionManager::Gui::EditTools::add-content2.assuming( self, *);
 
+  # Use the addc() function to create fields in the main grid
   my Int $row = 0;
   addc( $row++, make-title('Sessions'));
   addc( $row++, make-vertical-space);
-  addc( $row++, self!dialog-grid);
+  addc( $row++, $grid);
   addc( $row++, $!statusbar);
   addc( $row++, self!button-row);
   addc( $row++, make-vertical-space);
@@ -115,6 +121,9 @@ submethod BUILD ( ) {
     .set-label('Reset search');
     .register-signal( self, 'reset-list', 'clicked', :$search);
   }
+
+  # Explicitly call to fill the listview
+  self.reset-list(:$search);
 
   my Box $bt-box .= new-box( GTK_ORIENTATION_HORIZONTAL, 10);
   $bt-box.append($search);
@@ -341,28 +350,39 @@ method session-save ( ) {
   SessionManager::Sessions.new.save;
 }
 
+#`{{
 #-------------------------------------------------------------------------------
 method change-action-selection ( UInt $position, @selections ) {
   my Str $sid = $!session-id.get-text;
   $!sessions.toggle-action( $sid, @selections[0]);
   $!actions-view.splice( $position, 1, @selections[0]);
 }
+}}
 
 #-------------------------------------------------------------------------------
 method select-from-list ( Entry :$search ) {
   my Str $search-text = $search.get-text;
+  $!actions.get-action-ids.map({m/ $search-text /}).sort({$^a.lc leg $^b.lc});
+
+  my Str $sessionid = $!sessions-dd.get-text;
+  self!do-actions-view(
+    :fill, :$sessionid,
+    :items($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc})
+  );
+
+#`{{
   my @actions = $!actions.get-action-ids.sort: {$^a.lc leg $^b.lc};
   $!actions-view.remove(0..^@actions.elems);
   for @actions -> $item {
     $!actions-view.append($item) if $item ~~ m/ $search-text /;
   }
+}}
 }
 
 #-------------------------------------------------------------------------------
 method reset-list ( Entry :$search ) {
 #  $!actions-view.remove(^$!actions-view.get-n-items);
 #  $!actions-view.append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
-
   my Str $sessionid = $!sessions-dd.get-text;
   self!do-actions-view(
     :fill, :$sessionid,
@@ -451,7 +471,12 @@ method init-fields ( Bool :$id-is-sensitive = True, :$id-only = False ) {
   }
 }}
 
-  $!actions-view .= new( :!multi-select, :supply-code(ACTIONS_USE_VIEW));
+  my Callable $check-led-on-off-function =
+    $!sessions.^lookup('is-action-in-use-in-session');
+  $check-led-on-off-function .= assuming( $!sessions, *, *);
+  $!actions-view .= new(
+    :!multi-select, :supply-code(ACTIONS_USE_VIEW), :$check-led-on-off-function
+  );
 }
 
 #-------------------------------------------------------------------------------
@@ -462,10 +487,10 @@ method trap-select-session ( ) {
   my Str $sid = $!sessions-dd.get-text;
   $!session-id.set-text($sid);
 
-#  self!do-actions-view(
-#    :fill, :sessionid($sid),
-#    :items($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc})
-#  );
+  self!do-actions-view(
+    :fill, :sessionid($sid),
+    :items($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc})
+  );
 
   my Str $t = $!sessions.get-session-title($sid);
   $!session-title.set-text($t);
@@ -478,9 +503,6 @@ method trap-select-session ( ) {
   my Str $pic = $!session-icon-subst.get-text;
   my Str $message = set-picture-in-frame( $pic, $!picture-frame);
   $!statusbar.set-status($message) if ?$message;
-
-  self!do-actions-view( :splice, :nremove(1), :replace($sid,));
-#  self!update-listview
 }
 
 #`{{
