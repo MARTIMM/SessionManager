@@ -584,8 +584,12 @@ method action-save ( ) {
 #-------------------------------------------------------------------------------
 method select-from-list ( Entry :$search ) {
   my Str $search-text = $search.get-text;
+
+  # remove 0..^n items from list
+  my UInt $n = $!actions-view.get-n-items;
+  $!actions-view.remove(^$n) if ?$n;
+
   my @actions = $!actions.get-action-ids.sort: {$^a.lc leg $^b.lc};
-  $!actions-view.remove(0..^@actions.elems);
   for @actions -> $item {
     $!actions-view.append($item) if $item ~~ m/ $search-text /;
   }
@@ -593,7 +597,8 @@ method select-from-list ( Entry :$search ) {
 
 #-------------------------------------------------------------------------------
 method reset-list ( Entry :$search ) {
-  $!actions-view.remove(^$!actions-view.get-n-items);
+  my UInt $n = $!actions-view.get-n-items;
+  $!actions-view.remove(^$n) if ?$n;
   $!actions-view.append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
   $search.set-text('');
 }
