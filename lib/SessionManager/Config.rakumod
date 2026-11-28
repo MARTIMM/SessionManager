@@ -281,7 +281,6 @@ method toggle-session-set ( Str:D $set-id, Str:D $id --> Bool ) {
 #-------------------------------------------------------------------------------
 method is-session-inuse ( Str:D $set-id, Str:D $id --> Bool ) {
   my $location = $!dispatch-config<sessions>{$set-id}<sids>.first( $id, :k);
-note "$?LINE $id, $set-id, $id, $location.defined()";
   $location.defined
 }
 
