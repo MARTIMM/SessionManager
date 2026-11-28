@@ -144,14 +144,14 @@ submethod BUILD ( ) {
   # Setup a tap to listen for notifications
   $config.get-supply.tap(
     -> Hash $command {
-
       # It's for us only when the code is PROCESS_ACTIONS
-      next unless $command<code> ~~ PROCESS_ACTIONS;
+      if $command<code> ~~ PROCESS_ACTIONS {
 
-      # With it, there are other keys at the same level for the operations.
-      with $command {
-        when .<update-listview>:exists {
-          self!update-listview;
+        # With it, there are other keys at the same level for the operations.
+        with $command {
+          when .<update-listview>:exists {
+            self!update-listview;
+          }
         }
       }
     }
