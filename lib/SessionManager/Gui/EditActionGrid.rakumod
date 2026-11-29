@@ -222,7 +222,11 @@ method !update-listview () {
 #-------------------------------------------------------------------------------
 method !process-action-changes (|c) {
   my SessionManager::Config $config .= instance;
-  $config.emit-data( :code(PROCESS_ACTION_CHANGES), |c);
+
+  # Every change made here must be processed locally and by the users
+  # of the lists.
+  $config.emit-data( :code(ACTIONS_USER), |c);
+  $config.emit-data( :code(ACTIONS_EDITOR), |c);
 }
 
 #-------------------------------------------------------------------------------
