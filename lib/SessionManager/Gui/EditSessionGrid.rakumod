@@ -135,9 +135,18 @@ submethod BUILD ( ) {
   $bt-box.append($reset-button);
   addc( $row++, $bt-box);
   addc( $row++, make-vertical-space);
+
+  self!setup-tap;
 }
 
 #--[Setup tap]------------------------------------------------------------------
+=begin pod
+=head2 setup-tap
+
+C<setup-tap()> method is a private method. Its purpose is to setup a tap to receive commands which influences the actions list displayed in the listview. For instance, when the B<EditActionGrid> modifies an action, adds a new one or removes an unused one, those changes must also be reflected in the list used here.
+
+=end pod
+
 method !setup-tap ( ) {
 
   # Setup a tap to listen for notifications
@@ -145,21 +154,21 @@ method !setup-tap ( ) {
     -> Hash $command {
 
       # It's for us only when the code is PROCESS_ACTION_CHANGES
-      if $command<code> ~~ PROCESS_ACTION_CHANGES {
+      if $command<code> ~~ ACTIONS_USER {
 
         # With it, there are other keys at the same level for the operations.
         with $command {
-          when .<update-listview>:exists {
-            self!update-listview;
+          when .<update>:exists {
+            self!update-listview(.<items>);
           }
 
           when .<splice>:exists {
-            self!splice-listview( .<nremove>, .<replace>);
+            self!splice-listview( .<pos>, .<nremove>, .<replace>);
           }
 
-          when .<fill>:exists {
-            self!fill-listview( .<items>);
-          }
+#          when .<fill>:exists {
+#            self!fill-listview( .<items>);
+#          }
         }
       }
     }
@@ -167,16 +176,26 @@ method !setup-tap ( ) {
 }
 
 #--[tap commands]---------------------------------------------------------------
-method !update-listview () {
-  # Must rewrite the list because entries can be removed or added
-  $!actions-view.remove(^$!actions-view.get-n-items);
-  $!actions-view.append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
+method !update-listview ( @items ) {
+
+  # remove 0..^n items from list
+  my UInt $n = $!actions-view.get-n-items;
+  $!actions-view.remove(^$n) if ?$n;
+
+  # Add the new/modified items
+  $!actions-view.append(@items);
+
+
+  ## Must rewrite the list because entries can be removed or added
+  #$!actions-view.remove(^$!actions-view.get-n-items);
+  #$!actions-view.append(@items);
 }
 
+
 #-------------------------------------------------------------------------------
-method !splice-listview ( UInt $n-remove, @replace) {
-  my UInt $pos = $!actions-view.get-selection(:rows)[0] // 0;
-  my $nr = min( $!actions-view.get-n-items - $pos, $n-remove);
+method !splice-listview ( UInt $pos, UInt $nr, *@replace) {
+#  my UInt $pos = $!actions-view.get-selection(:rows)[0] // 0;
+#  my $nr = min( $!actions-view.get-n-items - $pos, $n-remove);
 
   if $nr > 0 {
     if ?@replace {
@@ -192,6 +211,7 @@ method !splice-listview ( UInt $n-remove, @replace) {
   $!actions-view.scroll-to( $pos, GTK_LIST_SCROLL_FOCUS, N-Object);
 }
 
+#`{{
 #-------------------------------------------------------------------------------
 method !fill-listview ( @items ) {
 
@@ -202,12 +222,31 @@ method !fill-listview ( @items ) {
   # Add the new/modified items
   self.append(@items);
 }
+}}
 
 #--[emit to other taps]---------------------------------------------------------
-method !do-actions-view (|c) {
-note $?LINE;
-#return;
-  $!config.emit-data( :code(ACTIONS_USE_VIEW), |c);
+=begin pod
+=head1 Emitter methods
+
+The methods in this class can call C<send-actions-config()> to notify the maintainer of the actions list, that the action is in use or not. C<send-local-updates()> is used to update the list locally to show that the action is used by the current selected session.
+
+=head2 send-actions-config
+
+Call C<send-actions-config()> to notify the maintainer of the actions list, that the action is in use or not, i.e. B<EditActionGrid>.
+
+=head2 send-local-update
+
+Call C<send-local-updates()> to update the list used in this class to show that an action is used by the current selected session.
+
+=end pod
+
+method !send-actions-config ( |c ) {
+  $!config.emit-data( :code(ACTIONS_EDITOR), |c);
+}
+
+method !send-local-update ( |c ) {
+note "$?LINE ", c.raku;
+  $!config.emit-data( :code(ACTIONS_USER), |c);
 }
 
 #--[Other Methods]--------------------------------------------------------------
@@ -399,7 +438,10 @@ method session-save ( ) {
 method change-action-selection ( UInt $position, @selections ) {
   my Str $sid = $!session-id.get-text;
   $!sessions.toggle-action( $sid, @selections[0]);
-  $!actions-view.splice( $position, 1, @selections[0]);
+#  $!actions-view.splice( $position, 1, @selections[0]);
+  self!send-local-update(
+    :splice, :pos($position), :nremove(1), :replace(@selections[0])
+  );
 }
 #}}
 
@@ -407,33 +449,38 @@ method change-action-selection ( UInt $position, @selections ) {
 method select-from-list ( Entry :$search ) {
   my Str $search-text = $search.get-text;
   $!actions.get-action-ids.map({m/ $search-text /}).sort({$^a.lc leg $^b.lc});
-#`{{
-  my Str $sessionid = $!sessions-dd.get-text;
-  self!do-actions-view(
-    :fill, :$sessionid,
-    :items($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc})
-  );
-}}
 ##`{{
+#  my Str $sessionid = $!sessions-dd.get-text;
+  self!send-local-update(
+    :update,
+    :items($!actions.get-action-ids.sort({$^a.lc leg $^b.lc}).grep(/$search/))
+  );
+#}}
+#`{{
   my @actions = $!actions.get-action-ids.sort: {$^a.lc leg $^b.lc};
   $!actions-view.remove(0..^@actions.elems);
   for @actions -> $item {
     $!actions-view.append($item) if $item ~~ m/ $search-text /;
   }
-#}}
+}}
 }
 
 #-------------------------------------------------------------------------------
 method reset-list ( Entry :$search ) {
-  $!actions-view.remove(^$!actions-view.get-n-items);
-  $!actions-view.append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
+  self!send-local-update(
+    :update,
+    :items($!actions.get-action-ids.sort({$^a.lc leg $^b.lc}))
+  );
+  $search.set-text('') if $search.defined;
+
+#  $!actions-view.remove(^$!actions-view.get-n-items);
+#  $!actions-view.append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
 #`{{
   my Str $sessionid = $!sessions-dd.get-text;
   self!do-actions-view(
     :fill, :$sessionid,
     :items($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc})
   );
-  $search.set-text('') if $search.defined;
 }}
 }
 
@@ -553,9 +600,9 @@ method trap-select-session ( ) {
   my Str $sid = $!sessions-dd.get-text;
   $!session-id.set-text($sid);
 
-  self!do-actions-view(
-    :fill, :sessionid($sid),
-    :items($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc})
+  self!send-local-update(
+    :update,
+    :items($!actions.get-action-ids.sort({$^a.lc leg $^b.lc}))
   );
 
   my Str $t = $!sessions.get-session-title($sid);
