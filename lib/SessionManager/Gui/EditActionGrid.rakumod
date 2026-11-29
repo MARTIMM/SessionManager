@@ -144,17 +144,18 @@ submethod BUILD ( ) {
   # Setup a tap to listen for notifications
   $config.get-supply.tap(
     -> Hash $command {
-      # It's for us only when the code is PROCESS_ACTIONS
-      if $command<code> ~~ ACTIONS_EDITOR {
+
+      # In a sense this class is also a user of the actions listview
+      if $command<code> ~~ ACTIONS_USER {
 
         # With it, there are other keys at the same level for the operations.
         with $command {
           when .<update>:exists {
-            self!update-listview;
+            self!update-listview(.<items>);
           }
 
           when .<splice>:exists {
-            self!splice-listview( .<pos>, .<nremove>, .<replace>);
+            self!splice-listview( .<pos>, .<nremove> // 0, .<replace>);
           }
         }
       }
@@ -188,7 +189,6 @@ method !update-listview ( @items ) {
   #$!actions-view.append(@items);
 }
 
-
 #-------------------------------------------------------------------------------
 method !splice-listview ( UInt $pos, UInt $nr, *@replace) {
 #  my UInt $pos = $!actions-view.get-selection(:rows)[0] // 0;
@@ -220,13 +220,15 @@ method !update-listview () {
 }}
 
 #-------------------------------------------------------------------------------
-method !process-action-changes (|c) {
+#method !process-action-changes (|c) {
+method !send-update (|c) {
+
   my SessionManager::Config $config .= instance;
 
   # Every change made here must be processed locally and by the users
   # of the lists.
   $config.emit-data( :code(ACTIONS_USER), |c);
-  $config.emit-data( :code(ACTIONS_EDITOR), |c);
+#  $config.emit-data( :code(ACTIONS_EDITOR), |c);
 }
 
 #-------------------------------------------------------------------------------
@@ -483,15 +485,28 @@ note "$?LINE $raw-action.raku()";
 #    $!statusbar.set-status("The action '$id' is succesfully created");
 #    $!id-to-return-from-dialog = $id;
 
+
+
+
+
+
+#!!!!!!!!!!!!!!!!!!!!!!
+#    $!actions.add-action( $raw-action, :$id);
+#    my @l = $!actions.get-action-ids.sort.index($id);
+
+
+
+
     my $original-pos = $!actions-view.get-selection(:get-positions)[0];
     if $original-pos.defined {
       $!actions.add-action( $raw-action, :$id);
       $!statusbar.set-status("Added action '$id'");
-      $!actions-view.splice( $original-pos, 0, $id);
+      #$!actions-view.splice( $original-pos, 0, $id);
+      self!send-update( :splice, :pos($original-pos), :replace($id));
       $!actions-view.set-selection($original-pos + 1);
 
       # Notify other for any changes in the actions list
-      self!process-action-changes(:update-listview);
+#      self!process-action-changes(:update-listview);
     }
 
     else {
@@ -538,11 +553,14 @@ method action-rename ( ) {
 
       # Change text in listbox row
       my UInt $original-pos = $!actions-view.get-selection(:rows)[0];
-      $!actions-view.splice( $original-pos, 1, $new-id);
+      #$!actions-view.splice( $original-pos, 1, $new-id);
+      self!send-update(
+        :splice, :pos($original-pos), :nremove(1), :replace($new-id)
+      );
       $!actions-view.set-selection($original-pos);
 
       # Notify other for any changes in the actions list
-      self!process-action-changes(:update-listview);
+      #self!process-action-changes(:update-listview);
     }
 
     else {
@@ -582,14 +600,17 @@ method action-modify ( ) {
     my SessionManager::Actions $actions .= new;
     my Str $id = $!action-id.get-text;
     $actions.modify-action( $id, $raw-action);
-    $!actions-view.splice( $original-pos, 1, $id);
-    $!actions-view.set-selection($original-pos);
+    #$!actions-view.splice( $original-pos, 1, $id);
 #note "\n$?LINE $original-pos, $id\n$raw-action.gist()";
+    self!send-update(
+      :splice, :pos($original-pos), :nremove(1), :replace($id)
+    );
+    $!actions-view.set-selection($original-pos);
 
     $!statusbar.set-status("The action '$id' is succesfully modified");
 
     # Notify other for any changes in the actions list
-    self!process-action-changes(:update-listview);
+    #self!process-action-changes(:update-listview);
   }
 
   else {
@@ -607,13 +628,14 @@ method action-delete ( ) {
   else {
     my $original-pos = $!actions-view.get-selection(:get-positions)[0];
     if $original-pos.defined {
-      $!actions-view.splice( $original-pos, 1);
-      $!actions.delete-action($id);
+      #$!actions-view.splice( $original-pos, 1);
+      self!send-update( :splice, :pos($original-pos), :nremove(1));
       $!actions-view.set-selection(0);
+      $!actions.delete-action($id);
       $!statusbar.set-status("Deleting '$id' successful");
 
       # Notify other for any changes in the actions list
-      self!process-action-changes(:update-listview);
+      #self!process-action-changes(:update-listview);
     }
 
     else {
@@ -631,6 +653,7 @@ method action-save ( ) {
 method select-from-list ( Entry :$search ) {
   my Str $search-text = $search.get-text;
 
+#`{{
   # remove 0..^n items from list
   my UInt $n = $!actions-view.get-n-items;
   $!actions-view.remove(^$n) if ?$n;
@@ -639,13 +662,22 @@ method select-from-list ( Entry :$search ) {
   for @actions -> $item {
     $!actions-view.append($item) if $item ~~ m/ $search-text /;
   }
+}}
+
+  self!send-update(
+    :update,
+    :items($!actions.get-action-ids.sort({$^a.lc leg $^b.lc}).grep(/$search/))
+  );
 }
 
 #-------------------------------------------------------------------------------
 method reset-list ( Entry :$search ) {
-  my UInt $n = $!actions-view.get-n-items;
-  $!actions-view.remove(^$n) if ?$n;
-  $!actions-view.append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
+#  my UInt $n = $!actions-view.get-n-items;
+#  $!actions-view.remove(^$n) if ?$n;
+#  $!actions-view.append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
+  self!send-update(
+    :update, :items($!actions.get-action-ids.sort({$^a.lc leg $^b.lc}))
+  );
   $search.set-text('');
 }
 
