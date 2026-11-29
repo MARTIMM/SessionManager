@@ -438,8 +438,14 @@ method session-save ( ) {
 method change-action-selection ( UInt $position, @selections ) {
   my Str $sid = $!session-id.get-text;
   $!sessions.toggle-action( $sid, @selections[0]);
-#  $!actions-view.splice( $position, 1, @selections[0]);
+
+  # Update list to update selection for this session
   self!send-local-update(
+    :splice, :pos($position), :nremove(1), :replace(@selections[0])
+  );
+
+  # Notify the actions config list the usage of the action.
+  self!send-actions-config(
     :splice, :pos($position), :nremove(1), :replace(@selections[0])
   );
 }

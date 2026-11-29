@@ -145,12 +145,16 @@ submethod BUILD ( ) {
   $config.get-supply.tap(
     -> Hash $command {
       # It's for us only when the code is PROCESS_ACTIONS
-      if $command<code> ~~ PROCESS_ACTIONS {
+      if $command<code> ~~ ACTIONS_EDITOR {
 
         # With it, there are other keys at the same level for the operations.
         with $command {
-          when .<update-listview>:exists {
+          when .<update>:exists {
             self!update-listview;
+          }
+
+          when .<splice>:exists {
+            self!splice-listview( .<pos>, .<nremove>, .<replace>);
           }
         }
       }
@@ -168,6 +172,43 @@ submethod BUILD ( ) {
 #    .attach( $!variables-view,  0, $row++, 1, 1);
 }
 
+#--[tap commands]---------------------------------------------------------------
+method !update-listview ( @items ) {
+
+  # remove 0..^n items from list
+  my UInt $n = $!actions-view.get-n-items;
+  $!actions-view.remove(^$n) if ?$n;
+
+  # Add the new/modified items
+  $!actions-view.append(@items);
+
+
+  ## Must rewrite the list because entries can be removed or added
+  #$!actions-view.remove(^$!actions-view.get-n-items);
+  #$!actions-view.append(@items);
+}
+
+
+#-------------------------------------------------------------------------------
+method !splice-listview ( UInt $pos, UInt $nr, *@replace) {
+#  my UInt $pos = $!actions-view.get-selection(:rows)[0] // 0;
+#  my $nr = min( $!actions-view.get-n-items - $pos, $n-remove);
+
+  if $nr > 0 {
+    if ?@replace {
+      $!actions-view.splice( $pos, $nr, @replace);
+    }
+
+    else {
+      $!actions-view.splice( $pos, $nr, gpointer);
+    }
+  }
+
+  # Set focus to that line
+  $!actions-view.scroll-to( $pos, GTK_LIST_SCROLL_FOCUS, N-Object);
+}
+
+#`{{
 #-------------------------------------------------------------------------------
 method !update-listview () {
   my UInt $n-items = $!actions-view.get-n-items;
@@ -176,6 +217,7 @@ method !update-listview () {
     $!actions-view.splice( $item-pos, 1, $item);
   }
 }
+}}
 
 #-------------------------------------------------------------------------------
 method !process-action-changes (|c) {
