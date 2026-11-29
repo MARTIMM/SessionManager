@@ -162,7 +162,7 @@ method !setup-tap ( ) {
           }
 
           when .<splice>:exists {
-            self!splice-listview( .<pos>, .<nremove>, .<replace>);
+            self!splice-listview( .<pos>, .<nremove> // 0, .<replace>);
           }
 
 #          when .<fill>:exists {
