@@ -153,7 +153,6 @@ method !setup-tap ( ) {
   $!config.get-supply.tap(
     -> Hash $command {
 
-      # It's for us only when the code is PROCESS_ACTION_CHANGES
       if $command<code> ~~ ACTIONS_USER {
 
         # With it, there are other keys at the same level for the operations.
