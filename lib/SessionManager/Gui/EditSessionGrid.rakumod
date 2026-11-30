@@ -176,38 +176,31 @@ method !setup-tap ( ) {
 
 #--[tap commands]---------------------------------------------------------------
 method !update-listview ( @items ) {
+  with $!actions-view {
+    # remove 0..^n items from list
+    my UInt $n = .get-n-items;
+    .remove(^$n) if ?$n;
 
-  # remove 0..^n items from list
-  my UInt $n = $!actions-view.get-n-items;
-  $!actions-view.remove(^$n) if ?$n;
-
-  # Add the new/modified items
-  $!actions-view.append(@items);
-
-
-  ## Must rewrite the list because entries can be removed or added
-  #$!actions-view.remove(^$!actions-view.get-n-items);
-  #$!actions-view.append(@items);
+    # Add the new/modified items
+    .append(@items);
+  }
 }
 
 
 #-------------------------------------------------------------------------------
 method !splice-listview ( UInt $pos, UInt $nr, *@replace) {
-#  my UInt $pos = $!actions-view.get-selection(:rows)[0] // 0;
-#  my $nr = min( $!actions-view.get-n-items - $pos, $n-remove);
-
-  if $nr > 0 {
+  with $!actions-view {
     if ?@replace {
-      $!actions-view.splice( $pos, $nr, @replace);
+      .splice( $pos, $nr, @replace);
     }
 
     else {
-      $!actions-view.splice( $pos, $nr, gpointer);
+      .splice( $pos, $nr, gpointer);
     }
-  }
 
-  # Set focus to that line
-  $!actions-view.scroll-to( $pos, GTK_LIST_SCROLL_FOCUS, N-Object);
+    # Set focus to that line
+    .scroll-to( $pos, GTK_LIST_SCROLL_FOCUS, N-Object);
+  }
 }
 
 #`{{
@@ -244,7 +237,7 @@ method !send-actions-config ( |c ) {
 }
 
 method !send-local-update ( |c ) {
-note "$?LINE ", c.raku;
+#note "$?LINE ", c.raku;
   $!config.emit-data( :code(ACTIONS_USER), |c);
 }
 
