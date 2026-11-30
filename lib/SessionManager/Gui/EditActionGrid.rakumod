@@ -175,37 +175,38 @@ submethod BUILD ( ) {
 
 #--[tap commands]---------------------------------------------------------------
 method !update-listview ( @items ) {
+  with $!actions-view {
+    # remove 0..^n items from list
+    my UInt $n = .get-n-items;
+    .remove(^$n) if ?$n;
 
-  # remove 0..^n items from list
-  my UInt $n = $!actions-view.get-n-items;
-  $!actions-view.remove(^$n) if ?$n;
+    # Add the new/modified items
+    .append(@items);
 
-  # Add the new/modified items
-  $!actions-view.append(@items);
+    # Select the first one to select the first action
+    # Edit fields are then filled in.
+    .set-selection(0);
 
-
-  ## Must rewrite the list because entries can be removed or added
-  #$!actions-view.remove(^$!actions-view.get-n-items);
-  #$!actions-view.append(@items);
+    ## Must rewrite the list because entries can be removed or added
+    #.remove(^$!actions-view.get-n-items);
+    #.append(@items);
+  }
 }
 
 #-------------------------------------------------------------------------------
 method !splice-listview ( UInt $pos, UInt $nr, *@replace) {
-#  my UInt $pos = $!actions-view.get-selection(:rows)[0] // 0;
-#  my $nr = min( $!actions-view.get-n-items - $pos, $n-remove);
-
-  if $nr > 0 {
+  with $!actions-view {
     if ?@replace {
-      $!actions-view.splice( $pos, $nr, @replace);
+      .splice( $pos, $nr, @replace);
     }
 
     else {
-      $!actions-view.splice( $pos, $nr, gpointer);
+      .splice( $pos, $nr, gpointer);
     }
-  }
 
-  # Set focus to that line
-  $!actions-view.scroll-to( $pos, GTK_LIST_SCROLL_FOCUS, N-Object);
+    # Set focus to that line
+    .scroll-to( $pos, GTK_LIST_SCROLL_FOCUS, N-Object);
+  }
 }
 
 #`{{
@@ -231,7 +232,7 @@ method !send-update (|c) {
 #  $config.emit-data( :code(ACTIONS_EDITOR), |c);
 }
 
-#-------------------------------------------------------------------------------
+#--[Other Methods]--------------------------------------------------------------
 method init-fields ( Bool :$id-is-sensitive = True, :$id-only = False ) {
 
   with $!action-id .= new-entry {
@@ -313,52 +314,16 @@ method init-fields ( Bool :$id-is-sensitive = True, :$id-only = False ) {
 
     .set-selection-changed( self, 'set-input-fields');
 
-    .append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
+#    .append($!actions.get-action-ids.sort: {$^a.lc leg $^b.lc});
 #    .append($!actions.get-action-idss[^2]);
 
+    self!send-update(
+      :update, :items($!actions.get-action-ids.sort({$^a.lc leg $^b.lc}))
+    );
+
     # Select the first one
-    .set-selection(0);
+    #.set-selection(0);
   }
-}
-
-#-------------------------------------------------------------------------------
-method setup-item ( --> Widget ) {
-  my Label $action-id = make-label();
-  my Label $action-value = make-label();
-  my Image $used = make-image();
-
-  with my Grid $grid .= new-grid {
-    .attach( $used, 0, 0, 2, 2);
-    .attach( $action-id, 2, 0, 1, 1);
-    .attach( $action-value, 2, 1, 1, 1);
-  }
-
-  $grid;
-}
-
-#-------------------------------------------------------------------------------
-method bind-item ( Grid() $grid, Str $name ) {
-#note $?LINE;
-  my Hash $action-object = $!actions.get-raw-action($name);
-  set-text-at( 2, 0, $name, $grid);
-  set-text-at( 2, 1, $action-object<t>//'', $grid);
-
-  my Bool $name-inuse = self.check-action-inuse($name);
-  set-image-at( 0, 0, 'green', $name-inuse, $grid);
-}
-
-#-------------------------------------------------------------------------------
-method check-action-inuse ( Str:D $name --> Bool ) {
-  # Check if action is used in the sessions store
-  $!sessions.is-action-in-use($name);
-}
-
-#-------------------------------------------------------------------------------
-#method unbind-item
-
-#-------------------------------------------------------------------------------
-method teardown-item ( Grid() $grid ) {
-  $grid.clear-object;
 }
 
 #-------------------------------------------------------------------------------
@@ -447,10 +412,9 @@ method !button-row ( --> Box ) {
   $button-row
 }
 
-#-------------------------------------------------------------------------------
+#--[Button callbacks]-----------------------------------------------------------
 method action-add ( ) {
   my Str $id = $!action-id.get-text;
-note "$?LINE $id";
 
   if !$id {
     $!statusbar.set-status('The action id may not be empty');
@@ -477,7 +441,7 @@ note "$?LINE $id";
     $raw-action<w> = $!aspec-wait.get-text.Int;
     $raw-action<p> = $!aspec-path.get-text;
     $raw-action<sh> = $!aspec-shell.get-text;
-note "$?LINE $raw-action.raku()";
+#note "$?LINE $raw-action.raku()";
 
 #    my SessionManager::ActionData $ad = $actions.get-action($id);
 #    $ad.set-shell($aspec-shell.get-text);
@@ -485,18 +449,17 @@ note "$?LINE $raw-action.raku()";
 #    $!statusbar.set-status("The action '$id' is succesfully created");
 #    $!id-to-return-from-dialog = $id;
 
+    $!actions.add-action( $raw-action, :$id);
+    my @l = |$!actions.get-action-ids.sort({$^a.lc leg $^b.lc});
+note "$?LINE @l.gist(), ", @l.WHAT;
+    loop ( my $pos = 0; $pos < @l.elems; $pos++) {
+      last if @l[$pos] eq $id;
+    }
 
-
-
-
-
-#!!!!!!!!!!!!!!!!!!!!!!
-#    $!actions.add-action( $raw-action, :$id);
-#    my @l = $!actions.get-action-ids.sort.index($id);
-
-
-
-
+note "$?LINE $id, $pos: @l.gist()";
+    self!send-update( :splice, :$pos, :replace($id));
+    $!statusbar.set-status("Action '$id' is added succesfully");
+#`{{
     my $original-pos = $!actions-view.get-selection(:get-positions)[0];
     if $original-pos.defined {
       $!actions.add-action( $raw-action, :$id);
@@ -512,6 +475,7 @@ note "$?LINE $raw-action.raku()";
     else {
       $!statusbar.set-status('No selection from list, please select first');
     }
+}}
   }
 }
 
@@ -736,9 +700,49 @@ method set-input-fields ( UInt $pos, @selections,
 }
 
 #-------------------------------------------------------------------------------
-method selection-changed ( UInt $pos, @selections ) {
+#method selection-changed ( UInt $pos, @selections ) {
+#}
+
+
+#--[listview callbacks]---------------------------------------------------------
+method setup-item ( --> Widget ) {
+  my Label $action-id = make-label();
+  my Label $action-value = make-label();
+  my Image $used = make-image();
+
+  with my Grid $grid .= new-grid {
+    .attach( $used, 0, 0, 2, 2);
+    .attach( $action-id, 2, 0, 1, 1);
+    .attach( $action-value, 2, 1, 1, 1);
+  }
+
+  $grid;
 }
 
+#-------------------------------------------------------------------------------
+method bind-item ( Grid() $grid, Str $name ) {
+#note $?LINE;
+  my Hash $action-object = $!actions.get-raw-action($name);
+  set-text-at( 2, 0, $name, $grid);
+  set-text-at( 2, 1, $action-object<t>//'', $grid);
+
+  my Bool $name-inuse = self.check-action-inuse($name);
+  set-image-at( 0, 0, 'green', $name-inuse, $grid);
+}
+
+#-------------------------------------------------------------------------------
+method check-action-inuse ( Str:D $name --> Bool ) {
+  # Check if action is used in the sessions store
+  $!sessions.is-action-in-use($name);
+}
+
+#-------------------------------------------------------------------------------
+#method unbind-item
+
+#-------------------------------------------------------------------------------
+method teardown-item ( Grid() $grid ) {
+  $grid.clear-object;
+}
 
 =finish
 #TODO must refactor
