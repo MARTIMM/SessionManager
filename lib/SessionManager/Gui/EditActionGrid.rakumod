@@ -451,12 +451,10 @@ method action-add ( ) {
 
     $!actions.add-action( $raw-action, :$id);
     my @l = |$!actions.get-action-ids.sort({$^a.lc leg $^b.lc});
-note "$?LINE @l.gist(), ", @l.WHAT;
     loop ( my $pos = 0; $pos < @l.elems; $pos++) {
       last if @l[$pos] eq $id;
     }
 
-note "$?LINE $id, $pos: @l.gist()";
     self!send-update( :splice, :$pos, :replace($id));
     $!statusbar.set-status("Action '$id' is added succesfully");
 #`{{
