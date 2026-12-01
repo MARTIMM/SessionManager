@@ -421,14 +421,20 @@ method session-delete ( ) {
 
   my Str $sid = $!sessions-dd.get-text;
 
+  my @l = |$!sessions.get-session-ids.sort;
+  loop ( my $pos = 0; $pos < @l.elems; $pos++) {
+    last if @l[$pos] eq $sid;
+  }
+  $!sessions-dd.splice( $pos, 1);
+
   $!sessions.delete-session($sid);
   my @session-ids = $!sessions.get-session-ids.sort;
   $!sessions-dd.select(@session-ids[0]) if ?@session-ids;
 
 #    my UInt $original-pos = $!sessions-dd.get-selection(:rows)[0];
 #note "$?LINE $original-pos";
-#    $!sessions-dd.splice( $original-pos, 1);
-  refill-dropdown( $!sessions-dd, $!sessions.get-session-ids.sort);
+#  refill-dropdown( $!sessions-dd, $!sessions.get-session-ids.sort);
+
   $!statusbar.set-status("Session '$sid' deleted");
 
   # Notify EditActionGrid for any changes in the actions list
