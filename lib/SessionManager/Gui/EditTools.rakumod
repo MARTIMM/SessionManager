@@ -19,6 +19,7 @@ use Gnome::Glib::T-error:api<2>;
 
 use Gnome::Gdk4::Texture:api<2>;
 
+use Gnome::N::GlibToRakuTypes:api<2>;
 use Gnome::N::N-Object:api<2>;
 
 use Gnome::Pango::T-layout:api<2>;
@@ -197,8 +198,11 @@ sub get-textview-text ( TextView:D $textview --> Str ) is export {
 
 #-------------------------------------------------------------------------------
 sub refill-dropdown ( DropDown $dd, @values ) is export {
-  $dd.remove(| ^$dd.get-n-items);
+note $?LINE;
+  $dd.splice( 0, $dd.get-n-items, gpointer);
+note $?LINE;
   $dd.append(@values);
+note $?LINE;
 }
 
 #-------------------------------------------------------------------------------

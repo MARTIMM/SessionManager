@@ -14,6 +14,8 @@ use Gnome::Gtk4::Widget:api<2>;
 use Gnome::N::GlibToRakuTypes:api<2>;
 use Gnome::N::N-Object:api<2>;
 
+use Gnome::GObject::T-signal;
+
 use GnomeTools::Gtk::DropDown;
 use GnomeTools::Gtk::ListView;
 use GnomeTools::Gtk::Statusbar;
@@ -78,6 +80,7 @@ has SessionManager::Actions $!actions;
 has SessionManager::Variables $!variables;
 
 has GnomeTools::Gtk::ListView $!actions-view;
+has UInt $!trap-event-id;
 
 #-------------------------------------------------------------------------------
 submethod new ( |c --> SessionManager::Gui::EditSessionGrid ) {
@@ -247,7 +250,9 @@ method !dialog-grid ( --> Grid ) {
   # Fill the session drop down with the session ids and select the first one
   my @session-ids = $!sessions.get-session-ids.sort;
   $!sessions-dd.append(@session-ids) if @session-ids.elems;
-  $!sessions-dd.set-selection-changed( self, 'trap-select-session');
+  $!trap-event-id = $!sessions-dd.set-selection-changed(
+    self, 'trap-select-session'
+  );
 
   # Call routine to explicitly select the current entry. Calling
   # .select(@sids[0]) does not work because it is already selected
@@ -370,11 +375,21 @@ method session-rename ( ) {
     $!sessions.rename-session( $old-sid, $new-sid);
 
 #    my UInt $original-pos = $!sessions-dd.get-selection(:rows)[0];
-#note "$?LINE $original-pos";
 #    $!sessions-dd.splice( $original-pos, 1, $new-sid);
+
+    # When the drop down is changed and refilled, we must prevent
+    # events breaking loose when one by one the entries are filled
+    # in the drop down.
+    my Gnome::GObject::T-signal $t-signal .= new;
+    $t-signal.handler-disconnect( $!sessions-dd, $!trap-event-id);
     refill-dropdown( $!sessions-dd, $!sessions.get-session-ids.sort);
     $!sessions-dd.select($new-sid);
     $!statusbar.set-status("$old-sid successfully renamed to $new-sid");
+
+    $!trap-event-id = $!sessions-dd.set-selection-changed(
+      self, 'trap-select-session'
+    );
+    self.trap-select-session;
   }
 }
 
@@ -597,6 +612,7 @@ method trap-select-session ( ) {
 
   my Str $sid = $!sessions-dd.get-text;
   $!session-id.set-text($sid);
+note "$?LINE, $sid";
 
   self!send-local-update(
     :update,
