@@ -198,11 +198,8 @@ sub get-textview-text ( TextView:D $textview --> Str ) is export {
 
 #-------------------------------------------------------------------------------
 sub refill-dropdown ( DropDown $dd, @values ) is export {
-note $?LINE;
   $dd.splice( 0, $dd.get-n-items, gpointer);
-note $?LINE;
   $dd.append(@values);
-note $?LINE;
 }
 
 #-------------------------------------------------------------------------------
