@@ -372,11 +372,15 @@ method session-rename ( ) {
   }
 
   else {
+
+    my @l = |$!sessions.get-session-ids.sort;
+    loop ( my $pos = 0; $pos < @l.elems; $pos++) {
+      last if @l[$pos] eq $old-sid;
+    }
+    $!sessions-dd.splice( $pos, 1, $new-sid);
+
     $!sessions.rename-session( $old-sid, $new-sid);
-
-#    my UInt $original-pos = $!sessions-dd.get-selection(:rows)[0];
-#    $!sessions-dd.splice( $original-pos, 1, $new-sid);
-
+#`{{
     # When the drop down is changed and refilled, we must prevent
     # events breaking loose when one by one the entries are filled
     # in the drop down.
@@ -390,6 +394,7 @@ method session-rename ( ) {
       self, 'trap-select-session'
     );
     self.trap-select-session;
+}}
   }
 }
 
@@ -425,7 +430,7 @@ method session-delete ( ) {
   loop ( my $pos = 0; $pos < @l.elems; $pos++) {
     last if @l[$pos] eq $sid;
   }
-  $!sessions-dd.splice( $pos, 1);
+  $!sessions-dd.splice( $pos, 1, gpointer);
 
   $!sessions.delete-session($sid);
   my @session-ids = $!sessions.get-session-ids.sort;
