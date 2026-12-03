@@ -198,5 +198,5 @@ method save-config ( ) {
 #-------------------------------------------------------------------------------
 method start-default-session ( N-Object $parameter ) {
   self.save-config;
-  shell "bin/sessionmanager $*config-directory &";
+  shell "bin/sessionmanager '$*config-directory' &";
 }
