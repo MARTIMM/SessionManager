@@ -157,6 +157,7 @@ method menu ( --> GnomeTools::Gio::Menu ) {
   my GnomeTools::Gio::Menu $bar .= new;
   my GnomeTools::Gio::Menu $parent-menu = $bar;
   with my GnomeTools::Gio::Menu $m1 .= new( :$parent-menu, :name<File>) {
+    .item( 'Save Config', self, 'save-config');
     .item( 'Quit', self, 'file-quit');
   }
 
@@ -182,7 +183,7 @@ method file-quit ( N-Object $parameter ) {
 }
 
 #-------------------------------------------------------------------------------
-method save-config ( ) {
+method save-config ( N-Object $parameter? ) {
 
   # save changed config
   my SessionManager::Variables $variables .= new;
@@ -197,6 +198,12 @@ method save-config ( ) {
 
 #-------------------------------------------------------------------------------
 method start-default-session ( N-Object $parameter ) {
+  self.save-config;
+  shell "bin/sessionmanager '$*config-directory' &";
+}
+
+#-------------------------------------------------------------------------------
+method start-desktop-session ( N-Object $parameter ) {
   self.save-config;
   shell "bin/sessionmanager '$*config-directory' &";
 }
