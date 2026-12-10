@@ -259,6 +259,7 @@ method !dialog-grid ( --> Grid ) {
   self.trap-select-session;
 
   my Grid $dialog-grid .= new-grid;
+  $dialog-grid.set-column-homogeneous(True);
   my &addc =
     $SessionManager::Gui::EditTools::add-content1.assuming( $dialog-grid, *);
 
@@ -267,12 +268,16 @@ method !dialog-grid ( --> Grid ) {
   addc( $row++, 'Session list', $!sessions-dd, :columns(2));
   addc( $row++, 'Session id', $!session-id, :columns(2));
   addc( $row++, 'Title', $!session-title, :columns(2));
-  addc( $row++, '', $!session-title-subst);
+  addc( $row++, '', $!session-title-subst, :columns(2));
 #  .add-content( 'Icon', $!session-overlay, $!session-overlay-subst);
+  addc( $row++, 'Picture', $!session-icon, :columns(2));
+  addc( $row++, '', $!session-icon-subst, :columns(2));
+  addc( $row++, '', make-horizontal-strut, $!picture-frame);
 
-  addc( $row, 'Picture', $!session-icon);
-  $dialog-grid.attach( $!picture-frame, 2, $row++, 1, 4);
-  addc( $row++, '', $!session-icon-subst);
+#`{{
+#  addc( $row, 'Picture', $!session-icon);
+#  $dialog-grid.attach( $!picture-frame, 2, $row++, 1, 4);
+#  addc( $row++, '', $!session-icon-subst);
 
   # Add 2 empty rows to make above lines smaller, note the size
   # of 4 rows for the image.
@@ -280,6 +285,7 @@ method !dialog-grid ( --> Grid ) {
     $SessionManager::Gui::EditTools::add-content2.assuming( $dialog-grid, *);
   addc2( $row++, make-vertical-space);
   addc2( $row++, make-vertical-space);
+}}
 
   # Add buttons to the dialog
 #  .add-button( self, 'do-add-session', 'Add');

@@ -255,21 +255,28 @@ method !dialog-grid ( --> Grid ) {
   self.trap-select-session;
 
   my Grid $dialog-grid .= new-grid;
+  $dialog-grid.set-column-homogeneous(True);
   my &addc =
     $SessionManager::Gui::EditTools::add-content1.assuming( $dialog-grid, *);
 
   # Add entries and dropdown widgets in the dialog
   my Int $row = 0;
 
-  addc( $row++, 'Session Set Ids', $!set-ids-dd, :columns(2));
-  addc( $row++, 'Session Set Id', $!session-set-id, :columns(2));
-  addc( $row++, 'Session Set Title', $!session-set-title, :columns(2));
-  addc( $row++, ' ', $!session-set-title-subst, :columns(2));
+note "$?LINE session set";
+  addc( $row++, 'Session Set Ids', 3, $!set-ids-dd);
+  addc( $row++, 'Session Set Id', 3, $!session-set-id,);
+  addc( $row++, 'Session Set Title', 3, $!session-set-title);
+  addc( $row++, ' ', 3, $!session-set-title-subst);
 
-  addc( $row++, 'Picture size w x h', $!icon-width, $!icon-height);
-  addc( $row, 'Session Set Picture', $!session-set-icon);
-  $dialog-grid.attach( $!picture-frame, 2, $row++, 1, 4);
-  addc( $row++, '', $!session-set-icon-subst);
+  addc( $row++, 'Picture size w x h', 2, $!icon-width, $!icon-height);
+  addc( $row++, 'Picture', 3, $!session-set-icon);
+  addc( $row++, '', 3, $!session-set-icon-subst);
+  addc( $row++, '', 2, make-horizontal-strut, $!picture-frame);
+
+#`{{
+#  addc( $row, 'Session Set Picture', $!session-set-icon);
+#  $dialog-grid.attach( $!picture-frame, 2, $row++, 1, 4);
+#  addc( $row++, '', $!session-set-icon-subst);
 
   # Add 2 empty rows to make above lines smaller, note the size
   # of 4 rows for the image.
@@ -277,7 +284,7 @@ method !dialog-grid ( --> Grid ) {
     $SessionManager::Gui::EditTools::add-content2.assuming( $dialog-grid, *);
   addc2( $row++, make-vertical-space);
   addc2( $row++, make-vertical-space);
-
+}}
 #`{{
   addc( $row++, 'Title', $!session-title, :columns(2));
   addc( $row++, '', $!session-title-subst);

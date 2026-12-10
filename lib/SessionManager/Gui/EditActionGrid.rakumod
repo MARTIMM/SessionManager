@@ -330,6 +330,7 @@ method init-fields ( Bool :$id-is-sensitive = True, :$id-only = False ) {
 method !dialog-grid ( --> Grid ) {
 
   my Grid $dialog-grid .= new-grid;
+  $dialog-grid.set-column-homogeneous(True);
   my &addc = $SessionManager::Gui::EditTools::add-content1.assuming(
     $dialog-grid, *
   );
@@ -339,16 +340,21 @@ method !dialog-grid ( --> Grid ) {
   addc( $row++, 'Action Title', $!aspec-title, :columns(2));
   addc( $row++, '', $!aspec-title-subst, :columns(2));
   addc( $row++, 'Command to run', $!aspec-cmd, :columns(2));
-  addc( $row++, '', $!aspec-cmd-subst);
+  addc( $row++, '', $!aspec-cmd-subst, :columns(2));
   addc( $row++, 'Shell to work in', $!aspec-shell, :columns(2));
   addc( $row++, 'Path to start in', $!aspec-path, :columns(2));
-  addc( $row++, '', $!aspec-path-subst);
+  addc( $row++, '', $!aspec-path-subst, :columns(2));
 #  addc( $row++, 'Icon', $!aspec-icon);
 #  addc( $row++, '', $!aspec-icon-subst);
 
-  addc( $row, 'Picture', $!aspec-pic);
-  $dialog-grid.attach( $!picture-frame, 2, $row++, 1, 4);
-  addc( $row++, '', $!aspec-pic-subst);
+  addc( $row++, 'Picture', $!aspec-pic, :columns(2));
+  addc( $row++, '', $!aspec-pic-subst, :columns(2));
+  addc( $row++, '', make-horizontal-strut, $!picture-frame);
+
+#`{{
+  #addc( $row, 'Picture', $!aspec-pic);
+  #$dialog-grid.attach( $!picture-frame, 2, $row++, 1, 4);
+  #addc( $row++, '', $!aspec-pic-subst, :columns(2));
 
   # Add 2 empty rows to make above lines smaller, note the size
   # of 4 rows for the image.
@@ -356,6 +362,7 @@ method !dialog-grid ( --> Grid ) {
     $SessionManager::Gui::EditTools::add-content2.assuming( $dialog-grid, *);
   addc2( $row++, make-vertical-space);
   addc2( $row++, make-vertical-space);
+}}
 
   addc( $row++, 'Wait before log window closes', $!aspec-wait, :columns(2));
 
