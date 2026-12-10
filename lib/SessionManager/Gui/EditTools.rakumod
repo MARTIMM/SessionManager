@@ -222,15 +222,20 @@ our $add-content2 = multi sub add-content (
 
   my Int $c = $columns;
   for @widgets -> $widget {
+    # When there is an Int intead of a widget, use it as the
+    # column count for the next widget
     if $widget ~~ Int {
       $c = $widget;
+
+      # Read next item and skip reset at the end of the loop
       next;
     }
 
     $widget.set-hexpand(True);
     $grid.attach( $widget, $column, $row, $c, $rows);
-    $column += $columns;
+    $column += $c;
 
+    # Reset back to columns option
     $c = $columns;
   }
 }
