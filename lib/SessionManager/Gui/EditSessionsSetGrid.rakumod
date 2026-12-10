@@ -268,7 +268,10 @@ note "$?LINE session set";
   addc( $row++, 'Session Set Title', 3, $!session-set-title);
   addc( $row++, ' ', 3, $!session-set-title-subst);
 
-  addc( $row++, 'Picture size w x h', 2, $!icon-width, $!icon-height);
+  addc(
+    $row++, 'Picture size w x h', $!icon-width, $!icon-height,
+    make-horizontal-strut
+  );
   addc( $row++, 'Picture', 3, $!session-set-icon);
   addc( $row++, '', 3, $!session-set-icon-subst);
   addc( $row++, '', 2, make-horizontal-strut, $!picture-frame);

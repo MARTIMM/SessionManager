@@ -336,20 +336,20 @@ method !dialog-grid ( --> Grid ) {
   );
 
   my Int $row = 0;
-  addc( $row++, 'Action id', $!action-id, :columns(2));
-  addc( $row++, 'Action Title', $!aspec-title, :columns(2));
-  addc( $row++, '', $!aspec-title-subst, :columns(2));
-  addc( $row++, 'Command to run', $!aspec-cmd, :columns(2));
-  addc( $row++, '', $!aspec-cmd-subst, :columns(2));
-  addc( $row++, 'Shell to work in', $!aspec-shell, :columns(2));
-  addc( $row++, 'Path to start in', $!aspec-path, :columns(2));
-  addc( $row++, '', $!aspec-path-subst, :columns(2));
+  addc( $row++, 'Action id', $!action-id, :columns(3));
+  addc( $row++, 'Action Title', $!aspec-title, :columns(3));
+  addc( $row++, '', $!aspec-title-subst, :columns(3));
+  addc( $row++, 'Command to run', $!aspec-cmd, :columns(3));
+  addc( $row++, '', $!aspec-cmd-subst, :columns(3));
+  addc( $row++, 'Shell to work in', $!aspec-shell, :columns(3));
+  addc( $row++, 'Path to start in', $!aspec-path, :columns(3));
+  addc( $row++, '', $!aspec-path-subst, :columns(3));
 #  addc( $row++, 'Icon', $!aspec-icon);
 #  addc( $row++, '', $!aspec-icon-subst);
 
-  addc( $row++, 'Picture', $!aspec-pic, :columns(2));
-  addc( $row++, '', $!aspec-pic-subst, :columns(2));
-  addc( $row++, '', make-horizontal-strut, $!picture-frame);
+  addc( $row++, 'Picture', $!aspec-pic, :columns(3));
+  addc( $row++, '', $!aspec-pic-subst, :columns(3));
+  addc( $row++, '', 2, make-horizontal-strut, $!picture-frame);
 
 #`{{
   #addc( $row, 'Picture', $!aspec-pic);
@@ -364,13 +364,13 @@ method !dialog-grid ( --> Grid ) {
   addc2( $row++, make-vertical-space);
 }}
 
-  addc( $row++, 'Wait before log window closes', $!aspec-wait, :columns(2));
+  addc( $row++, 'Wait before log window closes', $!aspec-wait, :columns(3));
 
   with my Box $sw-box .= new-box( GTK_ORIENTATION_HORIZONTAL, 0) {
     .append($!aspec-log);
 #    .append(make-horizontal-strut); # Push aspec-log to the left
   }
-  addc( $row++, 'Turn logging on', $sw-box, :columns(2));
+  addc( $row++, 'Turn logging on', 1, $sw-box, 2, make-horizontal-strut);
 #  add-content( $row++, $dialog-grid, 'Turn logging on', $sw-box);
 
   $dialog-grid

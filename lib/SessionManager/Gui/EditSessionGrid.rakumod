@@ -265,14 +265,14 @@ method !dialog-grid ( --> Grid ) {
 
   # Add entries and dropdown widgets in the dialog
   my Int $row = 0;
-  addc( $row++, 'Session list', $!sessions-dd, :columns(2));
-  addc( $row++, 'Session id', $!session-id, :columns(2));
-  addc( $row++, 'Title', $!session-title, :columns(2));
-  addc( $row++, '', $!session-title-subst, :columns(2));
+  addc( $row++, 'Session list', $!sessions-dd, :columns(3));
+  addc( $row++, 'Session id', $!session-id, :columns(3));
+  addc( $row++, 'Title', $!session-title, :columns(3));
+  addc( $row++, '', $!session-title-subst, :columns(3));
 #  .add-content( 'Icon', $!session-overlay, $!session-overlay-subst);
-  addc( $row++, 'Picture', $!session-icon, :columns(2));
-  addc( $row++, '', $!session-icon-subst, :columns(2));
-  addc( $row++, '', make-horizontal-strut, $!picture-frame);
+  addc( $row++, 'Picture', $!session-icon, :columns(3));
+  addc( $row++, '', $!session-icon-subst, :columns(3));
+  addc( $row++, '', 2, make-horizontal-strut, $!picture-frame);
 
 #`{{
 #  addc( $row, 'Picture', $!session-icon);
