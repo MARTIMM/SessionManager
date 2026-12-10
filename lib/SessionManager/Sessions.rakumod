@@ -31,7 +31,9 @@ method get-session ( Str:D $sid, Bool :$delete = False --> Hash ) {
   }
 
   else {
-    $sessions{$sid}
+    # Can happen that a session id is created without data in the editor
+    # Its still work in progress
+    $sessions{$sid} // %()
   }
 }
 
@@ -215,7 +217,7 @@ method is-action-in-use ( Str:D $aid --> Bool ) {
 
   for $sessions.keys -> $sid {
 #    for $sessions{$sid}.keys.grep(/^group/) -> $group-id {
-      my Array $actions = $sessions{$sid}<actions>;
+      my Array $actions = $sessions{$sid}<actions> // [];
       loop ( my Int $i = 0; $i < $actions.elems; $i++ ) {
         if $actions[$i] eq $aid {
           $in-use = True;
@@ -257,7 +259,8 @@ method is-action-in-use-in-session ( Str $sid, Str:D $aid --> Bool ) {
 method is-var-in-use ( Str $v --> Bool ) {
   my Bool $in-use = False;
 
-  for $sessions.kv -> $k, $text {
+  for $sessions.kv -> $k, $text is copy {
+    $text //= '';
     if $text ~~ m/ '$' $v <-[\w-]>? / {
       $in-use = True;
       last;

@@ -122,7 +122,7 @@ method rename-action ( Str:D $old-id, Str:D $new-id ) {
  
 #-------------------------------------------------------------------------------
 method modify-action ( Str:D $id, Hash $raw-action ) {
-  my SessionManager::ActionData $action-data = $data-ids{$id}<data>;
+  my SessionManager::ActionData $action-data = $data-ids{$id}<data> // SessionManager::ActionData.new;
   $action-data.init-action( :$id, :$raw-action);
 }
 
