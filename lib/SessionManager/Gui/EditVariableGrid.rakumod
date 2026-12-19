@@ -247,7 +247,6 @@ method variable-modify ( ) {
 
       $!variables-view.splice( $original-pos, 1, $variable);
       $!statusbar.set-status("Variable $variable modified to '$variable-spec'");
-note "$?LINE $variable, $original-pos";
     }
 
     else {
@@ -277,8 +276,7 @@ method variable-delete ( ) {
 
   else {
     my $original-pos = $!variables-view.get-selection(:get-positions)[0];
- note "$?LINE $variable, ", $original-pos//'-';
-   if $original-pos.defined {
+    if $original-pos.defined {
       $!variables-view.splice( $original-pos, 1);
       $v.remove-variable($variable);
       $!statusbar.set-status("Variable '$variable' removed");
