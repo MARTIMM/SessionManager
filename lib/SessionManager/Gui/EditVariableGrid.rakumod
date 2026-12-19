@@ -242,18 +242,20 @@ method variable-modify ( ) {
     # Change the row in the listview
     my $original-pos = $!variables-view.get-selection(:get-positions)[0];
     if $original-pos.defined {
-      $!variables-view.splice( $original-pos, 1, $variable);
-
       my Str $variable-spec = $!entry-variable-spec.get-text;
       $v.set-variable( $variable, $variable-spec);
+
+      $!variables-view.splice( $original-pos, 1, $variable);
       $!statusbar.set-status("Variable $variable modified to '$variable-spec'");
+note "$?LINE $variable, $original-pos";
     }
 
     else {
-      $!statusbar.set-status("Cannot modify: no veriable selected in list");
+      $!statusbar.set-status("A variable must be selected before modifying");
     }
   }
 }
+
 
 #-------------------------------------------------------------------------------
 method variable-delete ( ) {
@@ -274,10 +276,17 @@ method variable-delete ( ) {
   }
 
   else {
-    $v.remove-variable($variable);
-    $!statusbar.set-status("Variable '$variable' removed");
-    my UInt $original-pos = $!variables-view.get-selection(:get-positions)[0];
-    $!variables-view.splice( $original-pos, 1);
+    my $original-pos = $!variables-view.get-selection(:get-positions)[0];
+ note "$?LINE $variable, ", $original-pos//'-';
+   if $original-pos.defined {
+      $!variables-view.splice( $original-pos, 1);
+      $v.remove-variable($variable);
+      $!statusbar.set-status("Variable '$variable' removed");
+    }
+
+    else {
+      $!statusbar.set-status('A variable must be selected before deleting');
+    }
   }
 }
 
