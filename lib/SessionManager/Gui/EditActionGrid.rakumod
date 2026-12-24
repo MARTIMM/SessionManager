@@ -175,6 +175,7 @@ submethod BUILD ( ) {
 
 #--[tap commands]---------------------------------------------------------------
 method !update-listview ( @items ) {
+
   with $!actions-view {
     # remove 0..^n items from list
     my UInt $n = .get-n-items;
@@ -635,7 +636,9 @@ method select-from-list ( Entry :$search ) {
 
   self!send-update(
     :update,
-    :items($!actions.get-action-ids.sort({$^a.lc leg $^b.lc}).grep(/$search/))
+    :items(
+      $!actions.get-action-ids.sort({$^a.lc leg $^b.lc}).grep(/$search-text/)
+    )
   );
 }
 
